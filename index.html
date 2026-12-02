@@ -1,1 +1,327 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Zwift Perso - Prototype FTMS</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #111827;
+      color: #f9fafb;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    h1 {
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+    .status {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #1f2937;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .metric {
+      background: #111827;
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .metric-label {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      text-transform: uppercase;
+    }
+    .metric-value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    button {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 8px;
+      margin-top: 8px;
+    }
+    button.secondary {
+      background: #374151;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    input[type="number"] {
+      width: 110px;
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 8px;
+      border: 1px solid #4b5563;
+      background: #111827;
+      color: #ffffff;
+    }
+    .log {
+      font-family: monospace;
+      font-size: 0.82rem;
+      color: #d1d5db;
+      background: #0b0f19;
+      padding: 10px;
+      border-radius: 8px;
+      max-height: 150px;
+      overflow-y: auto;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Mon Zwift Perso</h1>
+    <div class="status" id="status">En attente de connexion Bluetooth</div>
 
+    <div class="card">
+      <button id="btnConnectTrainer">Connecter le home trainer</button>
+      <button id="btnConnectHR" class="secondary">Connecter la fréquence cardiaque</button>
+      <button id="btnToggleTimer" class="secondary">Démarrer le chrono</button>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div class="metric">
+          <div class="metric-label">Puissance</div>
+          <div class="metric-value"><span id="power">0</span> W</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Cadence</div>
+          <div class="metric-value"><span id="cadence">0</span> rpm</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Vitesse</div>
+          <div class="metric-value"><span id="speed">0.0</span> km/h</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Fréquence cardiaque</div>
+          <div class="metric-value"><span id="hr">--</span> bpm</div>
+        </div>
+      </div>
+      <div class="metric" style="margin-top: 12px;">
+        <div class="metric-label">Temps de travail</div>
+        <div class="metric-value" id="elapsed">00:00:00</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom: 10px; font-weight: 600;">Consigne de puissance cible (mode ERG)</div>
+      <button id="btnMinus10" class="secondary">-10 W</button>
+      <button id="btnPlus10" class="secondary">+10 W</button>
+      <input type="number" id="targetWattsInput" value="150" min="20" max="1500" step="5" />
+      <button id="btnSetWatts" disabled>Appliquer</button>
+      <div style="margin-top: 8px; font-size: 0.9rem; color: #9ca3af;">
+        Consigne active : <strong id="targetWattsDisplay">--</strong> W
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom: 8px; font-weight: 600;">Journal technique</div>
+      <div class="log" id="log">Prêt.</div>
+    </div>
+  </div>
+
+  <script>
+    const FTMS_SERVICE = 0x1826;
+    const INDOOR_BIKE_DATA = 0x2ad2;
+    const CONTROL_POINT = 0x2ad9;
+
+    const HR_SERVICE = 0x180d;
+    const HR_MEASUREMENT = 0x2a37;
+
+    let controlChar = null;
+    let currentTargetWatts = 150;
+    let elapsedSeconds = 0;
+    let timerInterval = null;
+
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const btnSetWatts = document.getElementById("btnSetWatts");
+
+    function log(msg) {
+      const now = new Date().toLocaleTimeString("fr-FR");
+      logEl.textContent = `[${now}] ${msg}\n` + logEl.textContent;
+    }
+
+    function formatTime(sec) {
+      const h = String(Math.floor(sec / 3600)).padStart(2, "0");
+      const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${h}:${m}:${s}`;
+    }
+
+    document.getElementById("btnToggleTimer").addEventListener("click", (e) => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        e.target.textContent = "Reprendre le chrono";
+      } else {
+        timerInterval = setInterval(() => {
+          elapsedSeconds += 1;
+          document.getElementById("elapsed").textContent = formatTime(elapsedSeconds);
+        }, 1000);
+        e.target.textContent = "Mettre en pause";
+      }
+    });
+
+    function parseIndoorBikeData(dataView) {
+      let offset = 0;
+      const flags = dataView.getUint16(offset, true);
+      offset += 2;
+
+      const moreData = (flags & (1 << 0)) !== 0;
+      const avgSpeedPresent = (flags & (1 << 1)) !== 0;
+      const instantCadencePresent = (flags & (1 << 2)) !== 0;
+      const avgCadencePresent = (flags & (1 << 3)) !== 0;
+      const totalDistancePresent = (flags & (1 << 4)) !== 0;
+      const resistanceLevelPresent = (flags & (1 << 5)) !== 0;
+      const instantPowerPresent = (flags & (1 << 6)) !== 0;
+
+      if (!moreData && dataView.byteLength >= offset + 2) {
+        const rawSpeed = dataView.getUint16(offset, true);
+        document.getElementById("speed").textContent = (rawSpeed * 0.01).toFixed(1);
+        offset += 2;
+      }
+
+      if (avgSpeedPresent) offset += 2;
+
+      if (instantCadencePresent && dataView.byteLength >= offset + 2) {
+        const rawCadence = dataView.getUint16(offset, true);
+        document.getElementById("cadence").textContent = Math.round(rawCadence * 0.5);
+        offset += 2;
+      }
+
+      if (avgCadencePresent) offset += 2;
+      if (totalDistancePresent) offset += 3;
+      if (resistanceLevelPresent) offset += 2;
+
+      if (instantPowerPresent && dataView.byteLength >= offset + 2) {
+        const power = dataView.getInt16(offset, true);
+        document.getElementById("power").textContent = power;
+        offset += 2;
+      }
+    }
+
+    document.getElementById("btnConnectTrainer").addEventListener("click", async () => {
+      try {
+        if (!navigator.bluetooth) {
+          throw new Error("Web Bluetooth non disponible sur ce navigateur.");
+        }
+        log("Recherche d'un home trainer FTMS...");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [FTMS_SERVICE] }],
+          optionalServices: [FTMS_SERVICE]
+        });
+
+        log(`Connexion à ${device.name || "Home trainer"}...`);
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(FTMS_SERVICE);
+
+        const bikeDataChar = await service.getCharacteristic(INDOOR_BIKE_DATA);
+        await bikeDataChar.startNotifications();
+        bikeDataChar.addEventListener("characteristicvaluechanged", (event) => {
+          parseIndoorBikeData(event.target.value);
+        });
+
+        controlChar = await service.getCharacteristic(CONTROL_POINT);
+        await controlChar.startNotifications();
+        controlChar.addEventListener("characteristicvaluechanged", (event) => {
+          const v = event.target.value;
+          const bytes = [];
+          for (let i = 0; i < v.byteLength; i++) {
+            bytes.push("0x" + v.getUint8(i).toString(16).padStart(2, "0"));
+          }
+          log("Réponse Control Point : " + bytes.join(" "));
+        });
+
+        // 0x00 = Request Control, 0x07 = Start or Resume
+        await controlChar.writeValue(new Uint8Array([0x00]));
+        await controlChar.writeValue(new Uint8Array([0x07]));
+
+        btnSetWatts.disabled = false;
+        statusEl.textContent = `Connecté à ${device.name || "Home trainer FTMS"}`;
+        log("Contrôle FTMS actif.");
+      } catch (err) {
+        log("Erreur trainer : " + err.message);
+      }
+    });
+
+    async function sendTargetPower(watts) {
+      if (!controlChar) return;
+      const clamped = Math.max(20, Math.min(1500, Math.round(watts)));
+      const buffer = new ArrayBuffer(3);
+      const view = new DataView(buffer);
+      view.setUint8(0, 0x05); // Set Target Power (ERG)
+      view.setInt16(1, clamped, true); // Watts en Little Endian
+      await controlChar.writeValue(new Uint8Array(buffer));
+      currentTargetWatts = clamped;
+      document.getElementById("targetWattsInput").value = clamped;
+      document.getElementById("targetWattsDisplay").textContent = clamped;
+      log(`Consigne envoyée : ${clamped} W`);
+    }
+
+    btnSetWatts.addEventListener("click", () => {
+      const val = Number(document.getElementById("targetWattsInput").value);
+      sendTargetPower(val);
+    });
+
+    document.getElementById("btnMinus10").addEventListener("click", () => {
+      sendTargetPower(currentTargetWatts - 10);
+    });
+
+    document.getElementById("btnPlus10").addEventListener("click", () => {
+      sendTargetPower(currentTargetWatts + 10);
+    });
+
+    document.getElementById("btnConnectHR").addEventListener("click", async () => {
+      try {
+        if (!navigator.bluetooth) {
+          throw new Error("Web Bluetooth non disponible sur ce navigateur.");
+        }
+        log("Recherche d'un capteur / montre fréquence cardiaque...");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [HR_SERVICE] }]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(HR_SERVICE);
+        const hrChar = await service.getCharacteristic(HR_MEASUREMENT);
+        await hrChar.startNotifications();
+        hrChar.addEventListener("characteristicvaluechanged", (event) => {
+          const data = event.target.value;
+          const flags = data.getUint8(0);
+          const is16Bit = (flags & 0x01) !== 0;
+          const bpm = is16Bit ? data.getUint16(1, true) : data.getUint8(1);
+          document.getElementById("hr").textContent = bpm;
+        });
+        log(`Capteur FC connecté : ${device.name || "Appareil FC"}`);
+      } catch (err) {
+        log("Erreur FC : " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
