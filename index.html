@@ -200,6 +200,267 @@
       }
     }
 
+    @media (max-width: 640px) {
+      body {
+        padding-bottom: 24px;
+      }
+
+      header {
+        padding: 10px 12px;
+        gap: 8px;
+      }
+
+      .brand {
+        width: 100%;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .brand h1 {
+        font-size: 1.05rem;
+        width: 100%;
+      }
+
+      .badge {
+        font-size: 0.72rem;
+        padding: 3px 8px;
+      }
+
+      .header-actions {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+
+      .ftp-inline {
+        justify-content: space-between;
+        padding: 6px 10px;
+      }
+
+      .header-actions button {
+        width: 100%;
+        padding: 8px 6px;
+        font-size: 0.8rem;
+      }
+
+      .tabs {
+        padding: 8px 10px 0;
+        gap: 4px;
+      }
+
+      .tab-btn {
+        flex: 1;
+        padding: 8px 6px;
+        font-size: 0.8rem;
+        text-align: center;
+      }
+
+      .container {
+        padding: 0 10px;
+      }
+
+      .panel {
+        padding: 12px;
+        border-radius: 0 0 12px 12px;
+      }
+
+      .power-card {
+        padding: 14px;
+      }
+
+      .power-value {
+        font-size: 3.3rem;
+      }
+
+      .power-sub {
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 0.82rem;
+      }
+
+      .metrics-column {
+        grid-template-columns: 1fr 1fr;
+        grid-template-rows: auto;
+        gap: 8px;
+      }
+
+      .stat-box {
+        padding: 10px 12px;
+      }
+
+      .stat-label {
+        font-size: 0.72rem;
+      }
+
+      .stat-value {
+        font-size: 1.45rem;
+      }
+
+      .stat-sub {
+        font-size: 0.74rem;
+      }
+
+      .gears-card {
+        padding: 12px;
+        gap: 12px;
+      }
+
+      .gear-display {
+        width: 100%;
+        gap: 12px;
+      }
+
+      .gear-number-box {
+        min-width: 56px;
+        height: 54px;
+        font-size: 1.8rem;
+      }
+
+      .gear-controls {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .slope-control {
+        grid-column: 1 / -1;
+        justify-content: space-between;
+      }
+
+      .gear-btn {
+        width: 100%;
+        padding: 12px 8px !important;
+        font-size: 1rem !important;
+      }
+
+      .workout-controls {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      #workoutSelect {
+        grid-column: 1 / -1;
+        width: 100%;
+      }
+
+      #durationSelect,
+      #btnStartWorkout,
+      #btnPauseWorkout,
+      #btnStopWorkout {
+        width: 100%;
+      }
+
+      .manual-strip {
+        padding: 12px;
+      }
+
+      .manual-strip > div:last-child {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      #btnMinus10,
+      #btnPlus10,
+      #manualWattsInput,
+      #btnApplyWatts {
+        width: 100% !important;
+        min-width: 0 !important;
+      }
+
+      .summary-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+    }
+
+    /* Adaptation spécifique téléphone en mode Paysage (sur guidon) */
+    @media (max-height: 520px) and (orientation: landscape) {
+      header {
+        position: static;
+        padding: 6px 12px;
+        gap: 6px;
+      }
+
+      .brand h1 {
+        font-size: 0.95rem;
+      }
+
+      .tabs {
+        padding: 4px 12px 0;
+      }
+
+      .tab-btn {
+        padding: 6px 12px;
+        font-size: 0.8rem;
+      }
+
+      .container {
+        padding: 0 12px;
+      }
+
+      .panel {
+        padding: 10px;
+      }
+
+      .cockpit-hero {
+        grid-template-columns: 1.2fr 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+
+      .power-card {
+        padding: 10px 12px;
+      }
+
+      .power-value {
+        font-size: 2.8rem;
+      }
+
+      .power-sub {
+        font-size: 0.78rem;
+        padding-top: 6px;
+      }
+
+      .metrics-column {
+        grid-template-columns: 1fr;
+        grid-template-rows: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .stat-box {
+        padding: 8px 10px;
+      }
+
+      .stat-value {
+        font-size: 1.45rem;
+      }
+
+      .gears-card {
+        padding: 10px 12px;
+        margin-bottom: 10px;
+      }
+
+      .xl-control {
+        min-height: 44px;
+        padding: 8px 12px !important;
+        font-size: 0.95rem !important;
+      }
+
+      .xl-square-btn {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      canvas#liveChart {
+        height: 110px;
+      }
+    }
+
     .power-card {
       background: linear-gradient(155deg, #1e293b 0%, #0f172a 100%);
       border: 3px solid var(--zone-color);
