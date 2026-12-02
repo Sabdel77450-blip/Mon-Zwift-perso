@@ -3,188 +3,979 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Mon Zwift Perso - Prototype FTMS</title>
+  <title>Mon Zwift Perso - Cockpit FTMS</title>
   <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #111827;
-      color: #f9fafb;
-      margin: 0;
-      padding: 20px;
+    :root {
+      --bg: #0b0f19;
+      --surface: #131a2a;
+      --surface-light: #1e293b;
+      --border: #2d3748;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --zone-color: #64748b;
     }
-    .container {
-      max-width: 720px;
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding-bottom: 40px;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand h1 {
+      font-size: 1.25rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .badge {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-light);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .badge.connected {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.4);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .ftp-inline {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+    }
+
+    .ftp-inline input {
+      width: 62px;
+      background: transparent;
+      border: none;
+      color: #60a5fa;
+      font-weight: 700;
+      font-size: 0.95rem;
+      text-align: right;
+    }
+
+    .ftp-inline input:focus {
+      outline: none;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 12px 20px 0;
+      max-width: 1100px;
       margin: 0 auto;
     }
-    h1 {
-      font-size: 1.5rem;
-      margin-bottom: 8px;
+
+    .tab-btn {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      padding: 10px 18px;
+      border-radius: 10px 10px 0 0;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.92rem;
     }
-    .status {
+
+    .tab-btn.active {
+      background: var(--surface-light);
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 0 12px 12px 12px;
+      padding: 20px;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
       font-size: 0.9rem;
-      color: #9ca3af;
-      margin-bottom: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.05s;
     }
-    .card {
-      background: #1f2937;
+
+    button:hover {
+      opacity: 0.92;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    button.secondary {
+      background: var(--surface-light);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    button.success {
+      background: #059669;
+    }
+
+    button.danger {
+      background: #dc2626;
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Cockpit Grid */
+    .cockpit-hero {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 820px) {
+      .cockpit-hero {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .power-card {
+      background: linear-gradient(145deg, var(--surface-light), #0f172a);
+      border: 2px solid var(--zone-color);
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+      border-radius: 14px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: border-color 0.3s ease;
+    }
+
+    .power-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .zone-pill {
+      background: var(--zone-color);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .power-main {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin: 10px 0;
+    }
+
+    .power-value {
+      font-size: 3.6rem;
+      font-weight: 800;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .power-unit {
+      font-size: 1.2rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .power-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      color: var(--muted);
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 10px;
+    }
+
+    .metrics-column {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+      gap: 14px;
+    }
+
+    .stat-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 700;
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Workout Timeline & Controls */
+    .workout-bar-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
       margin-bottom: 16px;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+
+    .workout-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .workout-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    select, input[type="number"] {
+      background: var(--surface-light);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.9rem;
+    }
+
+    .timeline-wrapper {
+      position: relative;
+      height: 76px;
+      background: #070a12;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      overflow: hidden;
+      padding: 4px 2px 0;
+      gap: 2px;
+    }
+
+    .timeline-block {
+      height: 100%;
+      border-radius: 4px 4px 0 0;
+      opacity: 0.85;
+      transition: opacity 0.2s;
+      position: relative;
+    }
+
+    .timeline-block.active-block {
+      opacity: 1;
+      outline: 2px solid #ffffff;
+    }
+
+    .timeline-cursor {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 8px #ffffff;
+      left: 0%;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .block-info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      gap: 10px;
+    }
+
+    .manual-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
       gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
     }
-    .metric {
-      background: #111827;
-      border-radius: 8px;
-      padding: 14px;
+
+    canvas#liveChart {
+      width: 100%;
+      height: 170px;
+      background: #070a12;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: block;
     }
-    .metric-label {
-      font-size: 0.8rem;
-      color: #9ca3af;
-      text-transform: uppercase;
+
+    /* Settings & Summary */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
     }
-    .metric-value {
-      font-size: 2rem;
-      font-weight: 700;
-      margin-top: 4px;
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    button {
-      background: #2563eb;
-      color: #ffffff;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 1rem;
+
+    .field-group label {
+      font-size: 0.85rem;
+      color: var(--muted);
       font-weight: 600;
-      cursor: pointer;
-      margin-right: 8px;
-      margin-top: 8px;
     }
-    button.secondary {
-      background: #374151;
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin: 16px 0;
     }
-    button:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-    input[type="number"] {
-      width: 110px;
-      padding: 10px;
-      font-size: 1rem;
-      border-radius: 8px;
-      border: 1px solid #4b5563;
-      background: #111827;
-      color: #ffffff;
-    }
+
     .log {
       font-family: monospace;
-      font-size: 0.82rem;
-      color: #d1d5db;
-      background: #0b0f19;
+      font-size: 0.8rem;
+      color: var(--muted);
+      background: #070a12;
       padding: 10px;
       border-radius: 8px;
-      max-height: 150px;
+      max-height: 110px;
       overflow-y: auto;
       white-space: pre-line;
+      margin-top: 14px;
+      border: 1px solid var(--border);
     }
   </style>
 </head>
 <body>
+
+  <header>
+    <div class="brand">
+      <h1>Mon Zwift Perso</h1>
+      <span class="badge" id="trainerBadge">Trainer déconnecté</span>
+      <span class="badge" id="hrBadge">FC déconnectée</span>
+    </div>
+
+    <div class="header-actions">
+      <div class="ftp-inline" title="Modifie ta FTP directement ici">
+        <span>FTP</span>
+        <input type="number" id="headerFtpInput" value="230" min="50" max="600" />
+        <span>W</span>
+      </div>
+      <button id="btnConnectTrainer">Connecter Trainer</button>
+      <button id="btnConnectHR" class="secondary">Connecter Garmin FC</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="cockpit">Cockpit</button>
+    <button class="tab-btn" data-tab="bilan">Bilan & Export Garmin</button>
+    <button class="tab-btn" data-tab="parametres">Paramètres</button>
+  </div>
+
   <div class="container">
-    <h1>Mon Zwift Perso</h1>
-    <div class="status" id="status">En attente de connexion Bluetooth</div>
+    <!-- ONGLET COCKPIT -->
+    <div class="panel active" id="tab-cockpit">
+      <div class="cockpit-hero" id="cockpitHero">
+        <div class="power-card" id="powerCard">
+          <div class="power-header">
+            <span class="stat-label">Puissance instantanée</span>
+            <span class="zone-pill" id="zoneLabel">Z1 Récup</span>
+          </div>
+          <div class="power-main">
+            <span class="power-value" id="powerVal">0</span>
+            <span class="power-unit">W</span>
+          </div>
+          <div class="power-sub">
+            <span>Cible : <strong id="targetVal" style="color:#fff;">--</strong> W</span>
+            <span>Rapport : <strong id="wkgVal" style="color:#fff;">0.00</strong> W/kg</span>
+            <span>% FTP : <strong id="pctFtpVal" style="color:#fff;">0</strong> %</span>
+          </div>
+        </div>
 
-    <div class="card">
-      <button id="btnConnectTrainer">Connecter le home trainer</button>
-      <button id="btnConnectHR" class="secondary">Connecter la fréquence cardiaque</button>
-      <button id="btnToggleTimer" class="secondary">Démarrer le chrono</button>
-    </div>
+        <div class="metrics-column">
+          <div class="stat-box">
+            <div class="stat-label">Fréquence cardiaque</div>
+            <div class="stat-value" style="color:#f87171;"><span id="hrVal">--</span> <span style="font-size:1rem;color:var(--muted);">bpm</span></div>
+            <div class="stat-sub">Max séance : <span id="hrMaxVal">--</span> bpm</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Cadence & Vitesse</div>
+            <div class="stat-value"><span id="cadenceVal">0</span> <span style="font-size:1rem;color:var(--muted);">rpm</span></div>
+            <div class="stat-sub">Vitesse virtuelle : <span id="speedVal">0.0</span> km/h</div>
+          </div>
+        </div>
 
-    <div class="card">
-      <div class="grid">
-        <div class="metric">
-          <div class="metric-label">Puissance</div>
-          <div class="metric-value"><span id="power">0</span> W</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Cadence</div>
-          <div class="metric-value"><span id="cadence">0</span> rpm</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Vitesse</div>
-          <div class="metric-value"><span id="speed">0.0</span> km/h</div>
-        </div>
-        <div class="metric">
-          <div class="metric-label">Fréquence cardiaque</div>
-          <div class="metric-value"><span id="hr">--</span> bpm</div>
+        <div class="metrics-column">
+          <div class="stat-box">
+            <div class="stat-label">Temps d'exercice</div>
+            <div class="stat-value" id="elapsedVal">00:00:00</div>
+            <div class="stat-sub">Bloc restant : <strong id="blockRemainVal" style="color:#fff;">--:--</strong></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Calories dépensées</div>
+            <div class="stat-value" style="color:#fbbf24;"><span id="kcalVal">0</span> <span style="font-size:1rem;color:var(--muted);">kcal</span></div>
+            <div class="stat-sub">Travail mécanique : <span id="kjVal">0</span> kJ</div>
+          </div>
         </div>
       </div>
-      <div class="metric" style="margin-top: 12px;">
-        <div class="metric-label">Temps de travail</div>
-        <div class="metric-value" id="elapsed">00:00:00</div>
+
+      <!-- PROGRAMME FTP -->
+      <div class="workout-bar-card">
+        <div class="workout-top">
+          <div class="workout-controls">
+            <select id="workoutSelect">
+              <option value="libre">Mode Libre (ajustement manuel)</option>
+              <option value="plat">Sortie Plate Endurance (Z2 régulier)</option>
+              <option value="valonnee">Parcours Vallonné (relances Tempo / Sweet Spot)</option>
+              <option value="pyramidale">Séance Pyramidale (montée et descente par paliers)</option>
+              <option value="col">Ascension de Col (long effort soutenu au seuil)</option>
+              <option value="fractionne">Fractionné VO2 Max (intervalles intenses)</option>
+            </select>
+            <select id="durationSelect">
+              <option value="30">30 min</option>
+              <option value="45" selected>45 min</option>
+              <option value="60">60 min</option>
+              <option value="75">75 min</option>
+              <option value="90">90 min</option>
+            </select>
+            <button id="btnStartWorkout" class="success">Démarrer la séance</button>
+            <button id="btnPauseWorkout" class="secondary" disabled>Pause</button>
+            <button id="btnStopWorkout" class="danger" disabled>Terminer</button>
+          </div>
+        </div>
+
+        <div class="timeline-wrapper" id="timelineContainer">
+          <div class="timeline-cursor" id="timelineCursor"></div>
+        </div>
+
+        <div class="block-info-strip">
+          <span>Bloc en cours : <strong id="currentBlockName" style="color:#fff;">Aucun programme lancé</strong></span>
+          <span>Intensité programme : <strong id="biasDisplay" style="color:#60a5fa;">100 %</strong>
+            <button id="btnBiasDown" class="secondary" style="padding:3px 8px;margin-left:6px;">-5 %</button>
+            <button id="btnBiasUp" class="secondary" style="padding:3px 8px;">+5 %</button>
+          </span>
+        </div>
+      </div>
+
+      <!-- REGLAGE MANUEL RAPIDE -->
+      <div class="manual-strip">
+        <div style="font-size:0.9rem;font-weight:600;">Pilotage manuel ERG direct :</div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button id="btnMinus10" class="secondary">-10 W</button>
+          <button id="btnPlus10" class="secondary">+10 W</button>
+          <input type="number" id="manualWattsInput" value="150" min="30" max="1200" step="5" style="width:90px;" />
+          <button id="btnApplyWatts" disabled>Appliquer W</button>
+        </div>
+      </div>
+
+      <!-- GRAPHIQUE TEMPS REEL -->
+      <canvas id="liveChart" width="1000" height="170"></canvas>
+      <div style="display:flex;gap:16px;font-size:0.78rem;color:var(--muted);margin-top:6px;">
+        <span><strong style="color:#38bdf8;">—</strong> Puissance réelle (W)</span>
+        <span><strong style="color:#fbbf24;">--</strong> Consigne cible (W)</span>
+        <span><strong style="color:#f87171;">—</strong> Fréquence cardiaque (bpm)</span>
+      </div>
+
+      <div class="log" id="logBox">Cockpit prêt. Renseigne ta FTP et connecte ton home trainer.</div>
+    </div>
+
+    <!-- ONGLET BILAN & EXPORT GARMIN -->
+    <div class="panel" id="tab-bilan">
+      <h2 style="font-size:1.15rem;margin-bottom:6px;">Bilan de la séance</h2>
+      <p style="font-size:0.88rem;color:var(--muted);margin-bottom:14px;">
+        Les statistiques se mettent à jour tout au long de ton entraînement. Tu peux télécharger le fichier TCX pour l'importer directement dans Garmin Connect.
+      </p>
+
+      <div class="summary-grid">
+        <div class="stat-box">
+          <div class="stat-label">Durée totale</div>
+          <div class="stat-value" id="sumDuration">00:00:00</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Puissance moyenne</div>
+          <div class="stat-value"><span id="sumAvgPower">0</span> W</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Puissance max</div>
+          <div class="stat-value"><span id="sumMaxPower">0</span> W</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">FC moyenne / max</div>
+          <div class="stat-value"><span id="sumAvgHr">--</span> / <span id="sumMaxHr">--</span></div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Calories totales</div>
+          <div class="stat-value" style="color:#fbbf24;"><span id="sumKcal">0</span> kcal</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Distance estimée</div>
+          <div class="stat-value"><span id="sumDist">0.0</span> km</div>
+        </div>
+      </div>
+
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
+        <button id="btnExportTCX" class="success">Télécharger fichier Garmin (.tcx)</button>
+        <button id="btnExportCSV" class="secondary">Télécharger tableau (.csv)</button>
+        <button id="btnResetSession" class="danger">Réinitialiser la séance</button>
       </div>
     </div>
 
-    <div class="card">
-      <div style="margin-bottom: 10px; font-weight: 600;">Consigne de puissance cible (mode ERG)</div>
-      <button id="btnMinus10" class="secondary">-10 W</button>
-      <button id="btnPlus10" class="secondary">+10 W</button>
-      <input type="number" id="targetWattsInput" value="150" min="20" max="1500" step="5" />
-      <button id="btnSetWatts" disabled>Appliquer</button>
-      <div style="margin-top: 8px; font-size: 0.9rem; color: #9ca3af;">
-        Consigne active : <strong id="targetWattsDisplay">--</strong> W
-      </div>
-    </div>
+    <!-- ONGLET PARAMETRES -->
+    <div class="panel" id="tab-parametres">
+      <h2 style="font-size:1.15rem;margin-bottom:6px;">Paramètres physiologiques</h2>
+      <p style="font-size:0.88rem;color:var(--muted);margin-bottom:16px;">
+        Ces valeurs sont sauvegardées automatiquement dans ton navigateur et servent à calibrer tes séances et tes ratios W/kg.
+      </p>
 
-    <div class="card">
-      <div style="margin-bottom: 8px; font-weight: 600;">Journal technique</div>
-      <div class="log" id="log">Prêt.</div>
+      <div class="settings-grid">
+        <div class="field-group">
+          <label for="paramFtp">FTP (Puissance au seuil en Watts)</label>
+          <input type="number" id="paramFtp" value="230" min="50" max="600" />
+        </div>
+        <div class="field-group">
+          <label for="paramWeight">Poids du cycliste (kg)</label>
+          <input type="number" id="paramWeight" value="75" min="35" max="180" step="0.5" />
+        </div>
+        <div class="field-group">
+          <label for="paramHrMax">Fréquence cardiaque maximale (bpm)</label>
+          <input type="number" id="paramHrMax" value="180" min="110" max="230" />
+        </div>
+      </div>
+      <div style="margin-top:14px;font-size:0.85rem;color:#34d399;" id="saveNotice"></div>
     </div>
   </div>
 
   <script>
+    // --- CONSTANTES BLUETOOTH ---
     const FTMS_SERVICE = 0x1826;
     const INDOOR_BIKE_DATA = 0x2ad2;
     const CONTROL_POINT = 0x2ad9;
-
     const HR_SERVICE = 0x180d;
     const HR_MEASUREMENT = 0x2a37;
 
+    // --- ETAT GLOBAL ---
     let controlChar = null;
-    let currentTargetWatts = 150;
-    let elapsedSeconds = 0;
-    let timerInterval = null;
+    let wakeLock = null;
 
-    const logEl = document.getElementById("log");
-    const statusEl = document.getElementById("status");
-    const btnSetWatts = document.getElementById("btnSetWatts");
+    let userFtp = Number(localStorage.getItem("zwift_ftp")) || 230;
+    let userWeight = Number(localStorage.getItem("zwift_weight")) || 75;
+    let userHrMax = Number(localStorage.getItem("zwift_hrmax")) || 180;
+
+    let currentPower = 0;
+    let currentCadence = 0;
+    let currentSpeed = 0;
+    let currentHr = null;
+    let currentTargetWatts = 150;
+    let intensityBias = 1.0;
+
+    let isRunning = false;
+    let isPaused = false;
+    let elapsedSeconds = 0;
+    let totalKj = 0;
+    let totalDistanceMeters = 0;
+    let sessionStartDate = null;
+    let mainTimer = null;
+
+    let workoutBlocks = [];
+    let totalWorkoutSeconds = 0;
+    let lastBlockIndex = -1;
+
+    // Historique seconde par seconde pour graphique et export TCX/CSV
+    let samples = [];
+
+    // --- INITIALISATION UI ---
+    const headerFtpInput = document.getElementById("headerFtpInput");
+    const paramFtpInput = document.getElementById("paramFtp");
+    const paramWeightInput = document.getElementById("paramWeight");
+    const paramHrMaxInput = document.getElementById("paramHrMax");
+
+    headerFtpInput.value = userFtp;
+    paramFtpInput.value = userFtp;
+    paramWeightInput.value = userWeight;
+    paramHrMaxInput.value = userHrMax;
 
     function log(msg) {
+      const box = document.getElementById("logBox");
       const now = new Date().toLocaleTimeString("fr-FR");
-      logEl.textContent = `[${now}] ${msg}\n` + logEl.textContent;
+      box.textContent = `[${now}] ${msg}
+` + box.textContent;
     }
 
-    function formatTime(sec) {
+    function saveSettings() {
+      userFtp = Math.max(50, Math.min(600, Number(paramFtpInput.value) || 230));
+      userWeight = Math.max(35, Math.min(180, Number(paramWeightInput.value) || 75));
+      userHrMax = Math.max(110, Math.min(230, Number(paramHrMaxInput.value) || 180));
+
+      headerFtpInput.value = userFtp;
+      paramFtpInput.value = userFtp;
+
+      localStorage.setItem("zwift_ftp", userFtp);
+      localStorage.setItem("zwift_weight", userWeight);
+      localStorage.setItem("zwift_hrmax", userHrMax);
+
+      document.getElementById("saveNotice").textContent = "Paramètres enregistrés automatiquement.";
+      setTimeout(() => { document.getElementById("saveNotice").textContent = ""; }, 2000);
+
+      buildWorkout();
+      updateLiveMetricsUI();
+    }
+
+    headerFtpInput.addEventListener("change", () => {
+      paramFtpInput.value = headerFtpInput.value;
+      saveSettings();
+    });
+    paramFtpInput.addEventListener("change", saveSettings);
+    paramWeightInput.addEventListener("change", saveSettings);
+    paramHrMaxInput.addEventListener("change", saveSettings);
+
+    // Navigation par onglets
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "bilan") updateSummaryUI();
+      });
+    });
+
+    // Maintien ecran allume (Wake Lock)
+    async function requestWakeLock() {
+      try {
+        if ("wakeLock" in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request("screen");
+          wakeLock.addEventListener("release", () => { wakeLock = null; });
+        }
+      } catch (e) {}
+    }
+
+    // Bip sonore Web Audio pour transition de bloc
+    function playBeep(freq = 880, duration = 0.15) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // --- ZONES DE PUISSANCE ---
+    function getZoneInfo(watts) {
+      const pct = (watts / userFtp) * 100;
+      if (pct < 56) return { label: "Z1 Récup", color: "#64748b" };
+      if (pct < 76) return { label: "Z2 Endurance", color: "#3b82f6" };
+      if (pct < 91) return { label: "Z3 Tempo", color: "#10b981" };
+      if (pct < 106) return { label: "Z4 Seuil", color: "#f59e0b" };
+      return { label: "Z5 VO2 Max", color: "#ef4444" };
+    }
+
+    function formatHMS(sec) {
       const h = String(Math.floor(sec / 3600)).padStart(2, "0");
       const m = String(Math.floor((sec % 3600) / 60)).padStart(2, "0");
       const s = String(sec % 60).padStart(2, "0");
       return `${h}:${m}:${s}`;
     }
 
-    document.getElementById("btnToggleTimer").addEventListener("click", (e) => {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-        e.target.textContent = "Reprendre le chrono";
-      } else {
-        timerInterval = setInterval(() => {
-          elapsedSeconds += 1;
-          document.getElementById("elapsed").textContent = formatTime(elapsedSeconds);
-        }, 1000);
-        e.target.textContent = "Mettre en pause";
+    function formatMS(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, "0");
+      const s = String(sec % 60).padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    // --- GENERATEUR DE PROGRAMMES FTP ---
+    function buildWorkout() {
+      const type = document.getElementById("workoutSelect").value;
+      const totalMin = Number(document.getElementById("durationSelect").value);
+      const totalSec = totalMin * 60;
+      workoutBlocks = [];
+
+      if (type === "libre") {
+        workoutBlocks.push({ name: "Effort libre", duration: totalSec, pct: Math.round((currentTargetWatts / userFtp) * 100) });
+      } else if (type === "plat") {
+        const warm = Math.round(totalSec * 0.15);
+        const cool = Math.round(totalSec * 0.10);
+        const main = totalSec - warm - cool;
+        workoutBlocks.push({ name: "Échauffement progressif", duration: warm, pct: 55 });
+        workoutBlocks.push({ name: "Croisière Plat Z2", duration: main, pct: 68 });
+        workoutBlocks.push({ name: "Retour au calme", duration: cool, pct: 50 });
+      } else if (type === "valonnee") {
+        const warm = Math.round(totalSec * 0.15);
+        const cool = Math.round(totalSec * 0.10);
+        let rem = totalSec - warm - cool;
+        workoutBlocks.push({ name: "Échauffement", duration: warm, pct: 55 });
+        const cycle = [
+          { name: "Faux-plat montant (Tempo)", duration: 180, pct: 82 },
+          { name: "Descente / Récup", duration: 120, pct: 60 },
+          { name: "Bosse soutenue (Sweet Spot)", duration: 120, pct: 92 },
+          { name: "Transition plate", duration: 120, pct: 65 }
+        ];
+        let i = 0;
+        while (rem > 0) {
+          const step = cycle[i % cycle.length];
+          const d = Math.min(step.duration, rem);
+          workoutBlocks.push({ name: step.name, duration: d, pct: step.pct });
+          rem -= d;
+          i++;
+        }
+        workoutBlocks.push({ name: "Retour au calme", duration: cool, pct: 50 });
+      } else if (type === "pyramidale") {
+        const warm = Math.round(totalSec * 0.14);
+        const cool = Math.round(totalSec * 0.10);
+        const body = totalSec - warm - cool;
+        const unit = Math.floor(body / 9);
+        workoutBlocks.push({ name: "Échauffement", duration: warm, pct: 55 });
+        workoutBlocks.push({ name: "Palier 1 (75 %)", duration: unit * 2, pct: 75 });
+        workoutBlocks.push({ name: "Palier 2 (88 %)", duration: unit * 2, pct: 88 });
+        workoutBlocks.push({ name: "Sommet Pyramide (102 %)", duration: unit, pct: 102 });
+        workoutBlocks.push({ name: "Descente Palier 2 (88 %)", duration: unit * 2, pct: 88 });
+        workoutBlocks.push({ name: "Descente Palier 1 (75 %)", duration: body - unit * 7, pct: 75 });
+        workoutBlocks.push({ name: "Retour au calme", duration: cool, pct: 50 });
+      } else if (type === "col") {
+        const warm = Math.round(totalSec * 0.18);
+        const cool = Math.round(totalSec * 0.12);
+        const climb = totalSec - warm - cool;
+        const p1 = Math.round(climb * 0.4);
+        const p2 = Math.round(climb * 0.4);
+        const p3 = climb - p1 - p2;
+        workoutBlocks.push({ name: "Approche vallée", duration: warm, pct: 58 });
+        workoutBlocks.push({ name: "Pied du col (86 %)", duration: p1, pct: 86 });
+        workoutBlocks.push({ name: "Pente régulière (94 %)", duration: p2, pct: 94 });
+        workoutBlocks.push({ name: "Final au sommet (100 %)", duration: p3, pct: 100 });
+        workoutBlocks.push({ name: "Descente récupération", duration: cool, pct: 50 });
+      } else if (type === "fractionne") {
+        const warm = Math.round(totalSec * 0.20);
+        const cool = Math.round(totalSec * 0.15);
+        let rem = totalSec - warm - cool;
+        workoutBlocks.push({ name: "Échauffement complet", duration: warm, pct: 58 });
+        let rep = 1;
+        while (rem > 0) {
+          const workDur = Math.min(90, rem);
+          workoutBlocks.push({ name: `Accélération VO2 #${rep}`, duration: workDur, pct: 112 });
+          rem -= workDur;
+          if (rem > 0) {
+            const restDur = Math.min(90, rem);
+            workoutBlocks.push({ name: `Récupération #${rep}`, duration: restDur, pct: 52 });
+            rem -= restDur;
+          }
+          rep++;
+        }
+        workoutBlocks.push({ name: "Retour au calme", duration: cool, pct: 50 });
+      }
+
+      totalWorkoutSeconds = workoutBlocks.reduce((acc, b) => acc + b.duration, 0);
+      renderTimeline();
+    }
+
+    function renderTimeline() {
+      const container = document.getElementById("timelineContainer");
+      container.innerHTML = '<div class="timeline-cursor" id="timelineCursor"></div>';
+
+      workoutBlocks.forEach((b, idx) => {
+        const div = document.createElement("div");
+        div.className = "timeline-block";
+        div.id = "block-el-" + idx;
+        const widthPct = (b.duration / totalWorkoutSeconds) * 100;
+        const watts = Math.round(userFtp * (b.pct / 100) * intensityBias);
+        const zone = getZoneInfo(watts);
+        const heightPct = Math.min(100, Math.max(22, (b.pct / 125) * 100));
+
+        div.style.width = widthPct + "%";
+        div.style.height = heightPct + "%";
+        div.style.backgroundColor = zone.color;
+        div.title = `${b.name} - ${formatMS(b.duration)} @ ${watts} W`;
+        container.appendChild(div);
+      });
+    }
+
+    document.getElementById("workoutSelect").addEventListener("change", buildWorkout);
+    document.getElementById("durationSelect").addEventListener("change", buildWorkout);
+
+    document.getElementById("btnBiasDown").addEventListener("click", () => {
+      intensityBias = Math.max(0.7, +(intensityBias - 0.05).toFixed(2));
+      document.getElementById("biasDisplay").textContent = Math.round(intensityBias * 100) + " %";
+      renderTimeline();
+      syncWorkoutTarget(true);
+    });
+
+    document.getElementById("btnBiasUp").addEventListener("click", () => {
+      intensityBias = Math.min(1.3, +(intensityBias + 0.05).toFixed(2));
+      document.getElementById("biasDisplay").textContent = Math.round(intensityBias * 100) + " %";
+      renderTimeline();
+      syncWorkoutTarget(true);
+    });
+
+    // --- PILOTAGE BLUETOOTH FTMS & GARMIN FC ---
+    async function sendTargetPower(watts) {
+      const clamped = Math.max(30, Math.min(1200, Math.round(watts)));
+      currentTargetWatts = clamped;
+      document.getElementById("targetVal").textContent = clamped;
+      document.getElementById("manualWattsInput").value = clamped;
+
+      if (!controlChar) return;
+      try {
+        const buffer = new ArrayBuffer(3);
+        const view = new DataView(buffer);
+        view.setUint8(0, 0x05);
+        view.setInt16(1, clamped, true);
+        await controlChar.writeValue(new Uint8Array(buffer));
+      } catch (err) {
+        log("Erreur envoi watts : " + err.message);
+      }
+    }
+
+    document.getElementById("btnConnectTrainer").addEventListener("click", async () => {
+      try {
+        if (!navigator.bluetooth) throw new Error("Web Bluetooth non supporté sur ce navigateur.");
+        log("Recherche home trainer FTMS...");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [FTMS_SERVICE] }],
+          optionalServices: [FTMS_SERVICE]
+        });
+
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(FTMS_SERVICE);
+
+        const bikeDataChar = await service.getCharacteristic(INDOOR_BIKE_DATA);
+        await bikeDataChar.startNotifications();
+        bikeDataChar.addEventListener("characteristicvaluechanged", e => parseIndoorBikeData(e.target.value));
+
+        controlChar = await service.getCharacteristic(CONTROL_POINT);
+        await controlChar.startNotifications();
+        await controlChar.writeValue(new Uint8Array([0x00])); // Request Control
+        await controlChar.writeValue(new Uint8Array([0x07])); // Start
+
+        const badge = document.getElementById("trainerBadge");
+        badge.textContent = device.name || "Trainer connecté";
+        badge.classList.add("connected");
+        document.getElementById("btnApplyWatts").disabled = false;
+        log("Home trainer connecté : " + (device.name || "FTMS"));
+      } catch (err) {
+        log("Erreur Trainer : " + err.message);
+      }
+    });
+
+    document.getElementById("btnConnectHR").addEventListener("click", async () => {
+      try {
+        if (!navigator.bluetooth) throw new Error("Web Bluetooth non supporté.");
+        log("Recherche montre Garmin / capteur cardiaque...");
+        const device = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [HR_SERVICE] }]
+        });
+        const server = await device.gatt.connect();
+        const service = await server.getPrimaryService(HR_SERVICE);
+        const hrChar = await service.getCharacteristic(HR_MEASUREMENT);
+        await hrChar.startNotifications();
+        hrChar.addEventListener("characteristicvaluechanged", e => {
+          const data = e.target.value;
+          const flags = data.getUint8(0);
+          const is16Bit = (flags & 0x01) !== 0;
+          currentHr = is16Bit ? data.getUint16(1, true) : data.getUint8(1);
+          document.getElementById("hrVal").textContent = currentHr;
+        });
+        const badge = document.getElementById("hrBadge");
+        badge.textContent = device.name || "Garmin FC actif";
+        badge.classList.add("connected");
+        log("Fréquence cardiaque connectée : " + (device.name || "Capteur FC"));
+      } catch (err) {
+        log("Erreur FC : " + err.message);
       }
     });
 
@@ -202,126 +993,341 @@
       const instantPowerPresent = (flags & (1 << 6)) !== 0;
 
       if (!moreData && dataView.byteLength >= offset + 2) {
-        const rawSpeed = dataView.getUint16(offset, true);
-        document.getElementById("speed").textContent = (rawSpeed * 0.01).toFixed(1);
+        currentSpeed = dataView.getUint16(offset, true) * 0.01;
         offset += 2;
       }
-
       if (avgSpeedPresent) offset += 2;
-
       if (instantCadencePresent && dataView.byteLength >= offset + 2) {
-        const rawCadence = dataView.getUint16(offset, true);
-        document.getElementById("cadence").textContent = Math.round(rawCadence * 0.5);
+        currentCadence = Math.round(dataView.getUint16(offset, true) * 0.5);
         offset += 2;
       }
-
       if (avgCadencePresent) offset += 2;
       if (totalDistancePresent) offset += 3;
       if (resistanceLevelPresent) offset += 2;
-
       if (instantPowerPresent && dataView.byteLength >= offset + 2) {
-        const power = dataView.getInt16(offset, true);
-        document.getElementById("power").textContent = power;
+        currentPower = Math.max(0, dataView.getInt16(offset, true));
         offset += 2;
       }
+      updateLiveMetricsUI();
     }
 
-    document.getElementById("btnConnectTrainer").addEventListener("click", async () => {
-      try {
-        if (!navigator.bluetooth) {
-          throw new Error("Web Bluetooth non disponible sur ce navigateur.");
-        }
-        log("Recherche d'un home trainer FTMS...");
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: [FTMS_SERVICE] }],
-          optionalServices: [FTMS_SERVICE]
-        });
+    function updateLiveMetricsUI() {
+      document.getElementById("powerVal").textContent = currentPower;
+      document.getElementById("cadenceVal").textContent = currentCadence;
+      document.getElementById("speedVal").textContent = currentSpeed.toFixed(1);
+      document.getElementById("wkgVal").textContent = (currentPower / userWeight).toFixed(2);
+      document.getElementById("pctFtpVal").textContent = Math.round((currentPower / userFtp) * 100);
 
-        log(`Connexion à ${device.name || "Home trainer"}...`);
-        const server = await device.gatt.connect();
-        const service = await server.getPrimaryService(FTMS_SERVICE);
-
-        const bikeDataChar = await service.getCharacteristic(INDOOR_BIKE_DATA);
-        await bikeDataChar.startNotifications();
-        bikeDataChar.addEventListener("characteristicvaluechanged", (event) => {
-          parseIndoorBikeData(event.target.value);
-        });
-
-        controlChar = await service.getCharacteristic(CONTROL_POINT);
-        await controlChar.startNotifications();
-        controlChar.addEventListener("characteristicvaluechanged", (event) => {
-          const v = event.target.value;
-          const bytes = [];
-          for (let i = 0; i < v.byteLength; i++) {
-            bytes.push("0x" + v.getUint8(i).toString(16).padStart(2, "0"));
-          }
-          log("Réponse Control Point : " + bytes.join(" "));
-        });
-
-        // 0x00 = Request Control, 0x07 = Start or Resume
-        await controlChar.writeValue(new Uint8Array([0x00]));
-        await controlChar.writeValue(new Uint8Array([0x07]));
-
-        btnSetWatts.disabled = false;
-        statusEl.textContent = `Connecté à ${device.name || "Home trainer FTMS"}`;
-        log("Contrôle FTMS actif.");
-      } catch (err) {
-        log("Erreur trainer : " + err.message);
-      }
-    });
-
-    async function sendTargetPower(watts) {
-      if (!controlChar) return;
-      const clamped = Math.max(20, Math.min(1500, Math.round(watts)));
-      const buffer = new ArrayBuffer(3);
-      const view = new DataView(buffer);
-      view.setUint8(0, 0x05); // Set Target Power (ERG)
-      view.setInt16(1, clamped, true); // Watts en Little Endian
-      await controlChar.writeValue(new Uint8Array(buffer));
-      currentTargetWatts = clamped;
-      document.getElementById("targetWattsInput").value = clamped;
-      document.getElementById("targetWattsDisplay").textContent = clamped;
-      log(`Consigne envoyée : ${clamped} W`);
+      const zone = getZoneInfo(currentPower);
+      document.documentElement.style.setProperty("--zone-color", zone.color);
+      document.getElementById("zoneLabel").textContent = zone.label;
     }
 
-    btnSetWatts.addEventListener("click", () => {
-      const val = Number(document.getElementById("targetWattsInput").value);
-      sendTargetPower(val);
+    // Boutons manuels
+    document.getElementById("btnApplyWatts").addEventListener("click", () => {
+      sendTargetPower(Number(document.getElementById("manualWattsInput").value));
     });
+    document.getElementById("btnMinus10").addEventListener("click", () => sendTargetPower(currentTargetWatts - 10));
+    document.getElementById("btnPlus10").addEventListener("click", () => sendTargetPower(currentTargetWatts + 10));
 
-    document.getElementById("btnMinus10").addEventListener("click", () => {
-      sendTargetPower(currentTargetWatts - 10);
-    });
-
-    document.getElementById("btnPlus10").addEventListener("click", () => {
-      sendTargetPower(currentTargetWatts + 10);
-    });
-
-    document.getElementById("btnConnectHR").addEventListener("click", async () => {
-      try {
-        if (!navigator.bluetooth) {
-          throw new Error("Web Bluetooth non disponible sur ce navigateur.");
-        }
-        log("Recherche d'un capteur / montre fréquence cardiaque...");
-        const device = await navigator.bluetooth.requestDevice({
-          filters: [{ services: [HR_SERVICE] }]
-        });
-        const server = await device.gatt.connect();
-        const service = await server.getPrimaryService(HR_SERVICE);
-        const hrChar = await service.getCharacteristic(HR_MEASUREMENT);
-        await hrChar.startNotifications();
-        hrChar.addEventListener("characteristicvaluechanged", (event) => {
-          const data = event.target.value;
-          const flags = data.getUint8(0);
-          const is16Bit = (flags & 0x01) !== 0;
-          const bpm = is16Bit ? data.getUint16(1, true) : data.getUint8(1);
-          document.getElementById("hr").textContent = bpm;
-        });
-        log(`Capteur FC connecté : ${device.name || "Appareil FC"}`);
-      } catch (err) {
-        log("Erreur FC : " + err.message);
+    // --- GESTION DE LA SEANCE & CHRONO ---
+    function syncWorkoutTarget(forceSend = false) {
+      const type = document.getElementById("workoutSelect").value;
+      if (type === "libre") {
+        document.getElementById("currentBlockName").textContent = "Mode libre";
+        document.getElementById("blockRemainVal").textContent = "--:--";
+        return;
       }
+
+      let acc = 0;
+      let activeIdx = -1;
+      let blockRemain = 0;
+
+      for (let i = 0; i < workoutBlocks.length; i++) {
+        const end = acc + workoutBlocks[i].duration;
+        if (elapsedSeconds < end) {
+          activeIdx = i;
+          blockRemain = end - elapsedSeconds;
+          break;
+        }
+        acc = end;
+      }
+
+      const cursor = document.getElementById("timelineCursor");
+      if (cursor && totalWorkoutSeconds > 0) {
+        cursor.style.left = Math.min(100, (elapsedSeconds / totalWorkoutSeconds) * 100) + "%";
+      }
+
+      if (activeIdx === -1) {
+        document.getElementById("currentBlockName").textContent = "Programme terminé !";
+        document.getElementById("blockRemainVal").textContent = "00:00";
+        return;
+      }
+
+      const block = workoutBlocks[activeIdx];
+      document.getElementById("currentBlockName").textContent = `${block.name} (${block.pct}% FTP)`;
+      document.getElementById("blockRemainVal").textContent = formatMS(blockRemain);
+
+      if (blockRemain === 3) playBeep(660, 0.12);
+
+      if (activeIdx !== lastBlockIndex || forceSend) {
+        lastBlockIndex = activeIdx;
+        document.querySelectorAll(".timeline-block").forEach(el => el.classList.remove("active-block"));
+        const activeEl = document.getElementById("block-el-" + activeIdx);
+        if (activeEl) activeEl.classList.add("active-block");
+
+        const targetW = Math.round(userFtp * (block.pct / 100) * intensityBias);
+        sendTargetPower(targetW);
+        if (!forceSend) playBeep(980, 0.2);
+      }
+    }
+
+    function tickSecond() {
+      if (!isRunning || isPaused) return;
+      elapsedSeconds += 1;
+
+      // 1 Watt = 1 Joule/seconde ; rendement humain ~24% -> 1 kJ mecanique ≈ 1 kcal depensee
+      totalKj += currentPower / 1000;
+      totalDistanceMeters += (currentSpeed / 3.6);
+
+      document.getElementById("elapsedVal").textContent = formatHMS(elapsedSeconds);
+      document.getElementById("kjVal").textContent = Math.round(totalKj);
+      document.getElementById("kcalVal").textContent = Math.round(totalKj);
+
+      samples.push({
+        time: new Date().toISOString(),
+        sec: elapsedSeconds,
+        power: currentPower,
+        target: currentTargetWatts,
+        cadence: currentCadence,
+        speed: currentSpeed,
+        hr: currentHr,
+        dist: totalDistanceMeters
+      });
+
+      if (currentHr) {
+        const maxHr = samples.reduce((m, s) => (s.hr && s.hr > m ? s.hr : m), 0);
+        document.getElementById("hrMaxVal").textContent = maxHr;
+      }
+
+      syncWorkoutTarget(false);
+      drawChart();
+    }
+
+    document.getElementById("btnStartWorkout").addEventListener("click", () => {
+      requestWakeLock();
+      if (!isRunning) {
+        isRunning = true;
+        isPaused = false;
+        if (!sessionStartDate) sessionStartDate = new Date();
+        lastBlockIndex = -1;
+        syncWorkoutTarget(true);
+        mainTimer = setInterval(tickSecond, 1000);
+        log("Séance démarrée.");
+      } else if (isPaused) {
+        isPaused = false;
+        log("Séance reprise.");
+      }
+      document.getElementById("btnStartWorkout").disabled = true;
+      document.getElementById("btnPauseWorkout").disabled = false;
+      document.getElementById("btnStopWorkout").disabled = false;
     });
+
+    document.getElementById("btnPauseWorkout").addEventListener("click", () => {
+      isPaused = true;
+      document.getElementById("btnStartWorkout").disabled = false;
+      document.getElementById("btnStartWorkout").textContent = "Reprendre";
+      document.getElementById("btnPauseWorkout").disabled = true;
+      log("Séance en pause.");
+    });
+
+    document.getElementById("btnStopWorkout").addEventListener("click", () => {
+      isRunning = false;
+      isPaused = false;
+      clearInterval(mainTimer);
+      document.getElementById("btnStartWorkout").disabled = false;
+      document.getElementById("btnStartWorkout").textContent = "Démarrer la séance";
+      document.getElementById("btnPauseWorkout").disabled = true;
+      document.getElementById("btnStopWorkout").disabled = true;
+      updateSummaryUI();
+      document.querySelector('[data-tab="bilan"]').click();
+      log("Séance terminée. Bilan prêt.");
+    });
+
+    // --- GRAPHIQUE TEMPS REEL ---
+    function drawChart() {
+      const canvas = document.getElementById("liveChart");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const slice = samples.slice(-180); // 3 dernieres minutes glissantes
+      if (slice.length < 2) return;
+
+      const maxW = Math.max(userFtp * 1.3, ...slice.map(s => Math.max(s.power, s.target)));
+
+      // Ligne cible (jaune pointillee)
+      ctx.strokeStyle = "#fbbf24";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      ctx.beginPath();
+      slice.forEach((s, i) => {
+        const x = (i / (slice.length - 1)) * w;
+        const y = h - (s.target / maxW) * (h - 20) - 10;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Ligne puissance reelle (bleue)
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      slice.forEach((s, i) => {
+        const x = (i / (slice.length - 1)) * w;
+        const y = h - (s.power / maxW) * (h - 20) - 10;
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Ligne FC (rouge)
+      const hrPoints = slice.filter(s => s.hr !== null);
+      if (hrPoints.length > 1) {
+        ctx.strokeStyle = "#f87171";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        slice.forEach((s, i) => {
+          if (s.hr === null) return;
+          const x = (i / (slice.length - 1)) * w;
+          const y = h - ((s.hr - 50) / (userHrMax - 40)) * (h - 20) - 10;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+    }
+
+    // --- BILAN & EXPORT GARMIN TCX / CSV ---
+    function updateSummaryUI() {
+      document.getElementById("sumDuration").textContent = formatHMS(elapsedSeconds);
+      document.getElementById("sumKcal").textContent = Math.round(totalKj);
+      document.getElementById("sumDist").textContent = (totalDistanceMeters / 1000).toFixed(2);
+
+      if (samples.length === 0) return;
+
+      const avgP = Math.round(samples.reduce((a, b) => a + b.power, 0) / samples.length);
+      const maxP = samples.reduce((m, b) => (b.power > m ? b.power : m), 0);
+      document.getElementById("sumAvgPower").textContent = avgP;
+      document.getElementById("sumMaxPower").textContent = maxP;
+
+      const hrSamples = samples.filter(s => s.hr !== null);
+      if (hrSamples.length > 0) {
+        const avgHr = Math.round(hrSamples.reduce((a, b) => a + b.hr, 0) / hrSamples.length);
+        const maxHr = hrSamples.reduce((m, b) => (b.hr > m ? b.hr : m), 0);
+        document.getElementById("sumAvgHr").textContent = avgHr + " bpm";
+        document.getElementById("sumMaxHr").textContent = maxHr + " bpm";
+      }
+    }
+
+    function downloadFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnExportTCX").addEventListener("click", () => {
+      if (samples.length === 0) {
+        alert("Aucune donnée enregistrée pour le moment.");
+        return;
+      }
+      const startIso = (sessionStartDate || new Date()).toISOString();
+      const totalDist = totalDistanceMeters.toFixed(1);
+      const totalCals = Math.round(totalKj);
+
+      let trackpoints = "";
+      samples.forEach(s => {
+        trackpoints += `
+          <Trackpoint>
+            <Time>${s.time}</Time>
+            <DistanceMeters>${s.dist.toFixed(1)}</DistanceMeters>
+            ${s.hr ? `<HeartRateBpm><Value>${s.hr}</Value></HeartRateBpm>` : ""}
+            <Cadence>${s.cadence}</Cadence>
+            <Extensions>
+              <ns3:TPX xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2">
+                <ns3:Speed>${(s.speed / 3.6).toFixed(2)}</ns3:Speed>
+                <ns3:Watts>${s.power}</ns3:Watts>
+              </ns3:TPX>
+            </Extensions>
+          </Trackpoint>`;
+      });
+
+      const tcx = `<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xsi:schemaLocation="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2 http://www.garmin.com/xmlschemas/TrainingCenterDatabasev2.xsd">
+  <Activities>
+    <Activity Sport="Biking">
+      <Id>${startIso}</Id>
+      <Lap StartTime="${startIso}">
+        <TotalTimeSeconds>${elapsedSeconds}</TotalTimeSeconds>
+        <DistanceMeters>${totalDist}</DistanceMeters>
+        <Calories>${totalCals}</Calories>
+        <Intensity>Active</Intensity>
+        <TriggerMethod>Manual</TriggerMethod>
+        <Track>${trackpoints}
+        </Track>
+      </Lap>
+    </Activity>
+  </Activities>
+</TrainingCenterDatabase>`;
+
+      downloadFile(`seance-zwift-perso-${startIso.slice(0,10)}.tcx`, tcx, "application/vnd.garmin.tcx+xml");
+    });
+
+    document.getElementById("btnExportCSV").addEventListener("click", () => {
+      if (samples.length === 0) {
+        alert("Aucune donnée enregistrée pour le moment.");
+        return;
+      }
+      const lines = ["Seconde;Horodatage;Puissance_W;Cible_W;Cadence_rpm;Vitesse_kmh;FC_bpm"];
+      samples.forEach(s => {
+        lines.push(`${s.sec};${s.time};${s.power};${s.target};${s.cadence};${s.speed.toFixed(1)};${s.hr || ""}`);
+      });
+      downloadFile("seance-zwift-perso.csv", lines.join("
+"), "text/csv;charset=utf-8;");
+    });
+
+    document.getElementById("btnResetSession").addEventListener("click", () => {
+      if (!confirm("Effacer les données de la séance en cours ?")) return;
+      isRunning = false;
+      isPaused = false;
+      clearInterval(mainTimer);
+      elapsedSeconds = 0;
+      totalKj = 0;
+      totalDistanceMeters = 0;
+      sessionStartDate = null;
+      samples = [];
+      lastBlockIndex = -1;
+      document.getElementById("elapsedVal").textContent = "00:00:00";
+      document.getElementById("kcalVal").textContent = "0";
+      document.getElementById("kjVal").textContent = "0";
+      document.getElementById("btnStartWorkout").disabled = false;
+      document.getElementById("btnStartWorkout").textContent = "Démarrer la séance";
+      document.getElementById("btnPauseWorkout").disabled = true;
+      document.getElementById("btnStopWorkout").disabled = true;
+      updateSummaryUI();
+      drawChart();
+    });
+
+    // Initialisation au chargement
+    buildWorkout();
+    updateLiveMetricsUI();
   </script>
 </body>
 </html>
