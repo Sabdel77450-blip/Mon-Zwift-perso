@@ -159,11 +159,11 @@
       transition: opacity 0.15s, transform 0.05s;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       opacity: 0.92;
     }
 
-    button:active {
+    button:active:not(:disabled) {
       transform: scale(0.98);
     }
 
@@ -437,6 +437,13 @@
       margin-top: 14px;
       border: 1px solid var(--border);
     }
+
+    .inline-notice {
+      margin-top: 10px;
+      font-size: 0.88rem;
+      color: #fbbf24;
+      min-height: 20px;
+    }
   </style>
 </head>
 <body>
@@ -454,15 +461,15 @@
         <input type="number" id="headerFtpInput" value="230" min="50" max="600" />
         <span>W</span>
       </div>
-      <button id="btnConnectTrainer">Connecter Trainer</button>
-      <button id="btnConnectHR" class="secondary">Connecter Garmin FC</button>
+      <button id="btnConnectTrainer" type="button">Connecter Trainer</button>
+      <button id="btnConnectHR" type="button" class="secondary">Connecter Garmin FC</button>
     </div>
   </header>
 
   <div class="tabs">
-    <button class="tab-btn active" data-tab="cockpit">Cockpit</button>
-    <button class="tab-btn" data-tab="bilan">Bilan & Export Garmin</button>
-    <button class="tab-btn" data-tab="parametres">Paramètres</button>
+    <button type="button" class="tab-btn active" data-tab="cockpit">Cockpit</button>
+    <button type="button" class="tab-btn" data-tab="bilan">Bilan & Export Garmin</button>
+    <button type="button" class="tab-btn" data-tab="parametres">Paramètres</button>
   </div>
 
   <div class="container">
@@ -531,9 +538,9 @@
               <option value="75">75 min</option>
               <option value="90">90 min</option>
             </select>
-            <button id="btnStartWorkout" class="success">Démarrer la séance</button>
-            <button id="btnPauseWorkout" class="secondary" disabled>Pause</button>
-            <button id="btnStopWorkout" class="danger" disabled>Terminer</button>
+            <button type="button" id="btnStartWorkout" class="success">Démarrer la séance</button>
+            <button type="button" id="btnPauseWorkout" class="secondary" disabled>Pause</button>
+            <button type="button" id="btnStopWorkout" class="danger" disabled>Terminer</button>
           </div>
         </div>
 
@@ -544,8 +551,8 @@
         <div class="block-info-strip">
           <span>Bloc en cours : <strong id="currentBlockName" style="color:#fff;">Aucun programme lancé</strong></span>
           <span>Intensité programme : <strong id="biasDisplay" style="color:#60a5fa;">100 %</strong>
-            <button id="btnBiasDown" class="secondary" style="padding:3px 8px;margin-left:6px;">-5 %</button>
-            <button id="btnBiasUp" class="secondary" style="padding:3px 8px;">+5 %</button>
+            <button type="button" id="btnBiasDown" class="secondary" style="padding:3px 8px;margin-left:6px;">-5 %</button>
+            <button type="button" id="btnBiasUp" class="secondary" style="padding:3px 8px;">+5 %</button>
           </span>
         </div>
       </div>
@@ -554,10 +561,10 @@
       <div class="manual-strip">
         <div style="font-size:0.9rem;font-weight:600;">Pilotage manuel ERG direct :</div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button id="btnMinus10" class="secondary">-10 W</button>
-          <button id="btnPlus10" class="secondary">+10 W</button>
+          <button type="button" id="btnMinus10" class="secondary">-10 W</button>
+          <button type="button" id="btnPlus10" class="secondary">+10 W</button>
           <input type="number" id="manualWattsInput" value="150" min="30" max="1200" step="5" style="width:90px;" />
-          <button id="btnApplyWatts" disabled>Appliquer W</button>
+          <button type="button" id="btnApplyWatts" disabled>Appliquer W</button>
         </div>
       </div>
 
@@ -607,10 +614,11 @@
       </div>
 
       <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;">
-        <button id="btnExportTCX" class="success">Télécharger fichier Garmin (.tcx)</button>
-        <button id="btnExportCSV" class="secondary">Télécharger tableau (.csv)</button>
-        <button id="btnResetSession" class="danger">Réinitialiser la séance</button>
+        <button type="button" id="btnExportTCX" class="success">Télécharger fichier Garmin (.tcx)</button>
+        <button type="button" id="btnExportCSV" class="secondary">Télécharger tableau (.csv)</button>
+        <button type="button" id="btnResetSession" class="danger">Réinitialiser la séance</button>
       </div>
+      <div class="inline-notice" id="bilanNotice"></div>
     </div>
 
     <!-- ONGLET PARAMETRES -->
@@ -668,6 +676,7 @@
     let totalDistanceMeters = 0;
     let sessionStartDate = null;
     let mainTimer = null;
+    let resetConfirmPending = false;
 
     let workoutBlocks = [];
     let totalWorkoutSeconds = 0;
@@ -690,8 +699,14 @@
     function log(msg) {
       const box = document.getElementById("logBox");
       const now = new Date().toLocaleTimeString("fr-FR");
-      box.textContent = `[${now}] ${msg}
-` + box.textContent;
+      box.textContent = `[${now}] ${msg}\n` + box.textContent;
+    }
+
+    function showBilanNotice(msg, isError = false) {
+      const el = document.getElementById("bilanNotice");
+      el.style.color = isError ? "#f87171" : "#34d399";
+      el.textContent = msg;
+      setTimeout(() => { el.textContent = ""; }, 3500);
     }
 
     function saveSettings() {
@@ -909,13 +924,17 @@
       document.getElementById("targetVal").textContent = clamped;
       document.getElementById("manualWattsInput").value = clamped;
 
-      if (!controlChar) return;
+      if (!controlChar) {
+        log(`Consigne mémorisée : ${clamped} W (connecte le trainer pour appliquer)`);
+        return;
+      }
       try {
         const buffer = new ArrayBuffer(3);
         const view = new DataView(buffer);
         view.setUint8(0, 0x05);
         view.setInt16(1, clamped, true);
         await controlChar.writeValue(new Uint8Array(buffer));
+        log(`Consigne envoyée au trainer : ${clamped} W`);
       } catch (err) {
         log("Erreur envoi watts : " + err.message);
       }
@@ -1086,7 +1105,6 @@
       if (!isRunning || isPaused) return;
       elapsedSeconds += 1;
 
-      // 1 Watt = 1 Joule/seconde ; rendement humain ~24% -> 1 kJ mecanique ≈ 1 kcal depensee
       totalKj += currentPower / 1000;
       totalDistanceMeters += (currentSpeed / 3.6);
 
@@ -1162,7 +1180,7 @@
       const h = canvas.height;
       ctx.clearRect(0, 0, w, h);
 
-      const slice = samples.slice(-180); // 3 dernieres minutes glissantes
+      const slice = samples.slice(-180);
       if (slice.length < 2) return;
 
       const maxW = Math.max(userFtp * 1.3, ...slice.map(s => Math.max(s.power, s.target)));
@@ -1213,7 +1231,13 @@
       document.getElementById("sumKcal").textContent = Math.round(totalKj);
       document.getElementById("sumDist").textContent = (totalDistanceMeters / 1000).toFixed(2);
 
-      if (samples.length === 0) return;
+      if (samples.length === 0) {
+        document.getElementById("sumAvgPower").textContent = "0";
+        document.getElementById("sumMaxPower").textContent = "0";
+        document.getElementById("sumAvgHr").textContent = "--";
+        document.getElementById("sumMaxHr").textContent = "--";
+        return;
+      }
 
       const avgP = Math.round(samples.reduce((a, b) => a + b.power, 0) / samples.length);
       const maxP = samples.reduce((m, b) => (b.power > m ? b.power : m), 0);
@@ -1243,7 +1267,7 @@
 
     document.getElementById("btnExportTCX").addEventListener("click", () => {
       if (samples.length === 0) {
-        alert("Aucune donnée enregistrée pour le moment.");
+        showBilanNotice("Aucune donnée enregistrée pour le moment.", true);
         return;
       }
       const startIso = (sessionStartDate || new Date()).toISOString();
@@ -1288,23 +1312,35 @@
 </TrainingCenterDatabase>`;
 
       downloadFile(`seance-zwift-perso-${startIso.slice(0,10)}.tcx`, tcx, "application/vnd.garmin.tcx+xml");
+      showBilanNotice("Fichier Garmin (.tcx) téléchargé !");
     });
 
     document.getElementById("btnExportCSV").addEventListener("click", () => {
       if (samples.length === 0) {
-        alert("Aucune donnée enregistrée pour le moment.");
+        showBilanNotice("Aucune donnée enregistrée pour le moment.", true);
         return;
       }
       const lines = ["Seconde;Horodatage;Puissance_W;Cible_W;Cadence_rpm;Vitesse_kmh;FC_bpm"];
       samples.forEach(s => {
         lines.push(`${s.sec};${s.time};${s.power};${s.target};${s.cadence};${s.speed.toFixed(1)};${s.hr || ""}`);
       });
-      downloadFile("seance-zwift-perso.csv", lines.join("
-"), "text/csv;charset=utf-8;");
+      downloadFile("seance-zwift-perso.csv", lines.join("\n"), "text/csv;charset=utf-8;");
+      showBilanNotice("Tableau (.csv) téléchargé !");
     });
 
-    document.getElementById("btnResetSession").addEventListener("click", () => {
-      if (!confirm("Effacer les données de la séance en cours ?")) return;
+    const btnReset = document.getElementById("btnResetSession");
+    btnReset.addEventListener("click", () => {
+      if (!resetConfirmPending) {
+        resetConfirmPending = true;
+        btnReset.textContent = "Confirmer la remise à zéro ?";
+        setTimeout(() => {
+          resetConfirmPending = false;
+          btnReset.textContent = "Réinitialiser la séance";
+        }, 4000);
+        return;
+      }
+      resetConfirmPending = false;
+      btnReset.textContent = "Réinitialiser la séance";
       isRunning = false;
       isPaused = false;
       clearInterval(mainTimer);
@@ -1317,12 +1353,14 @@
       document.getElementById("elapsedVal").textContent = "00:00:00";
       document.getElementById("kcalVal").textContent = "0";
       document.getElementById("kjVal").textContent = "0";
+      document.getElementById("hrMaxVal").textContent = "--";
       document.getElementById("btnStartWorkout").disabled = false;
       document.getElementById("btnStartWorkout").textContent = "Démarrer la séance";
       document.getElementById("btnPauseWorkout").disabled = true;
       document.getElementById("btnStopWorkout").disabled = true;
       updateSummaryUI();
       drawChart();
+      showBilanNotice("Séance réinitialisée.");
     });
 
     // Initialisation au chargement
